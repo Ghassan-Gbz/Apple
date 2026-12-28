@@ -42,7 +42,26 @@ jobs:
           java-version: "17"
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        # ubuntu-latest runners ship a pre-installed Android SDK. Do not rely on the flaky
+        # android-actions/setup-android action; instead, point the build at the runner SDK
+        # and make sure sdkmanager is on the PATH.
+        run: |
+          set -e
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          if [ -z "$SDK" ]; then
+            for c in "/usr/local/lib/android/sdk" "/opt/android-sdk" "$HOME/Android/Sdk"; do
+              [ -d "$c" ] && SDK="$c" && break
+            done
+          fi
+          echo "Using Android SDK at: $SDK"
+          test -d "$SDK" || { echo "::error::Android SDK not found on runner (tried \$ANDROID_SDK_ROOT/\$ANDROID_HOME and defaults)"; exit 1; }
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          # Put every commonly-used tools dir on PATH so `sdkmanager` works.
+          for d in "cmdline-tools/latest/bin" "cmdline-tools/tools/bin" "platform-tools" "build-tools/35.0.0"; do
+            [ -d "$SDK/$d" ] && echo "$SDK/$d" >> "$GITHUB_PATH"
+          done
+          sdkmanager --version
 
       - name: Accept Android SDK licenses
         # Non-interactive license acceptance is required before installing packages.
@@ -113,7 +132,26 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: android-actions/setup-android@v3
+      - name: Set up Android SDK
+        # ubuntu-latest runners ship a pre-installed Android SDK. Do not rely on the flaky
+        # android-actions/setup-android action; instead, point the build at the runner SDK
+        # and make sure sdkmanager is on the PATH.
+        run: |
+          set -e
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          if [ -z "$SDK" ]; then
+            for c in "/usr/local/lib/android/sdk" "/opt/android-sdk" "$HOME/Android/Sdk"; do
+              [ -d "$c" ] && SDK="$c" && break
+            done
+          fi
+          echo "Using Android SDK at: $SDK"
+          test -d "$SDK" || { echo "::error::Android SDK not found on runner"; exit 1; }
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          for d in "cmdline-tools/latest/bin" "cmdline-tools/tools/bin" "platform-tools" "build-tools/35.0.0"; do
+            [ -d "$SDK/$d" ] && echo "$SDK/$d" >> "$GITHUB_PATH"
+          done
+          sdkmanager --version
 
       - name: Accept Android SDK licenses
         run: yes | sdkmanager --licenses || true
