@@ -1,0 +1,207 @@
+name: Build GBZ OS APK
+
+# NOTE: GitHub only runs workflows from the REPO-ROOT `.github/workflows/` directory.
+# The original workflow lived at `android/.github/workflows/build.yml` and was therefore
+# silently ignored. This file is the corrected, root-level version. The Gradle project
+# itself lives in the `android/` subfolder, so every `run:` step uses `working-directory: android`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_release:
+        description: "Also build a SIGNED release APK (requires the four GBZ_* repository secrets)"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Test and build debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        # ubuntu-latest ships a pre-installed Android SDK. Detect it; if sdkmanager is not
+        # available, download cmdline-tools explicitly (runners have full network access).
+        run: |
+          set -e
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          if [ -z "$SDK" ] || [ ! -d "$SDK" ]; then
+            for c in "/usr/local/lib/android/sdk" "/opt/android-sdk" "$HOME/Android/Sdk"; do
+              if [ -d "$c" ]; then SDK="$c"; break; fi
+            done
+          fi
+          if [ -z "$SDK" ] || [ ! -d "$SDK" ]; then
+            SDK="$HOME/android-sdk"
+            mkdir -p "$SDK/cmdline-tools"
+            echo "Pre-installed SDK not found; installing cmdline-tools into $SDK"
+            curl -fsSL -o /tmp/cmdline-tools.zip \
+              "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+            unzip -q /tmp/cmdline-tools.zip -d /tmp/android-tmp
+            mv /tmp/android-tmp/cmdline-tools "$SDK/cmdline-tools/latest"
+            rm -rf /tmp/android-tmp /tmp/cmdline-tools.zip
+          fi
+          echo "Using Android SDK at: $SDK"
+          test -d "$SDK" || { echo "::error::Android SDK not found"; exit 1; }
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          for d in "cmdline-tools/latest/bin" "cmdline-tools/tools/bin" "platform-tools"; do
+            if [ -d "$SDK/$d" ]; then echo "$SDK/$d" >> "$GITHUB_PATH"; fi
+          done
+          SDM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDM" ] || SDM="$SDK/cmdline-tools/tools/bin/sdkmanager"
+          echo "Using sdkmanager at: $SDM"
+          "$SDM" --version
+
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses || true
+
+      - name: Install required SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
+      - name: Set up Gradle (with cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Run unit tests
+        run: ./gradlew --stacktrace testDebugUnitTest
+
+      - name: Build debug APK
+        run: ./gradlew --stacktrace assembleDebug
+
+      - name: Verify APK exists
+        run: |
+          test -f app/build/outputs/apk/debug/app-debug.apk || { echo "::error::app-debug.apk was not produced"; exit 1; }
+          ls -l app/build/outputs/apk/debug/
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Upload unit test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: android/app/build/reports/tests/testDebugUnitTest
+          if-no-files-found: ignore
+
+  release:
+    name: Build signed release APK (optional)
+    needs: build
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_release }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: android
+    env:
+      KEYSTORE_B64: ${{ secrets.GBZ_KEYSTORE_BASE64 }}
+      GBZ_KEYSTORE_PASSWORD: ${{ secrets.GBZ_KEYSTORE_PASSWORD }}
+      GBZ_KEY_ALIAS: ${{ secrets.GBZ_KEY_ALIAS }}
+      GBZ_KEY_PASSWORD: ${{ secrets.GBZ_KEY_PASSWORD }}
+    steps:
+      - name: Verify signing secrets are configured
+        run: |
+          missing=0
+          for v in KEYSTORE_B64 GBZ_KEYSTORE_PASSWORD GBZ_KEY_ALIAS GBZ_KEY_PASSWORD; do
+            if [ -z "${!v}" ]; then echo "::error::Repository secret for $v is missing. See GITHUB_APK_GUIDE.md."; missing=1; fi
+          done
+          exit $missing
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        # ubuntu-latest ships a pre-installed Android SDK. Detect it; if sdkmanager is not
+        # available, download cmdline-tools explicitly (runners have full network access).
+        run: |
+          set -e
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          if [ -z "$SDK" ] || [ ! -d "$SDK" ]; then
+            for c in "/usr/local/lib/android/sdk" "/opt/android-sdk" "$HOME/Android/Sdk"; do
+              if [ -d "$c" ]; then SDK="$c"; break; fi
+            done
+          fi
+          if [ -z "$SDK" ] || [ ! -d "$SDK" ]; then
+            SDK="$HOME/android-sdk"
+            mkdir -p "$SDK/cmdline-tools"
+            echo "Pre-installed SDK not found; installing cmdline-tools into $SDK"
+            curl -fsSL -o /tmp/cmdline-tools.zip \
+              "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
+            unzip -q /tmp/cmdline-tools.zip -d /tmp/android-tmp
+            mv /tmp/android-tmp/cmdline-tools "$SDK/cmdline-tools/latest"
+            rm -rf /tmp/android-tmp /tmp/cmdline-tools.zip
+          fi
+          echo "Using Android SDK at: $SDK"
+          test -d "$SDK" || { echo "::error::Android SDK not found"; exit 1; }
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          for d in "cmdline-tools/latest/bin" "cmdline-tools/tools/bin" "platform-tools"; do
+            if [ -d "$SDK/$d" ]; then echo "$SDK/$d" >> "$GITHUB_PATH"; fi
+          done
+          SDM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDM" ] || SDM="$SDK/cmdline-tools/tools/bin/sdkmanager"
+          echo "Using sdkmanager at: $SDM"
+          "$SDM" --version
+
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses || true
+
+      - name: Install required SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Decode keystore
+        run: |
+          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/gbz-release.jks"
+          echo "GBZ_KEYSTORE_PATH=$RUNNER_TEMP/gbz-release.jks" >> "$GITHUB_ENV"
+
+      - name: Build signed release APK
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --stacktrace assembleRelease
+
+      - name: Verify the APK is signed
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          test -f "$APK" || { echo "::error::app-release.apk missing (release signing was not applied)"; ls app/build/outputs/apk/release || true; exit 1; }
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK"
+
+      - name: Upload release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
