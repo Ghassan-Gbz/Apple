@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Urdu localisation scaffold. Translations are a starting point and should be reviewed by a native speaker. -->
+<resources>
+    <string name="tagline">آپ کا فون۔ نئے انداز میں۔</string>
+    <string name="developed_by">غسان بن ضیاء کا تیار کردہ</string>
+
+    <string name="action_back">واپس</string>
+    <string name="action_close">بند کریں</string>
+    <string name="action_cancel">منسوخ کریں</string>
+    <string name="action_save">محفوظ کریں</string>
+    <string name="action_delete">حذف کریں</string>
+    <string name="action_continue">جاری رکھیں</string>
+    <string name="action_skip">چھوڑ دیں</string>
+    <string name="action_retry">دوبارہ کوشش کریں</string>
+    <string name="action_open_settings">اینڈرائیڈ سیٹنگز کھولیں</string>
+
+    <string name="nav_home">ہوم</string>
+    <string name="nav_apps">تمام ایپس</string>
+    <string name="nav_search">تلاش</string>
+    <string name="nav_assistant">جی بی زیڈ اے آئی</string>
+    <string name="nav_control_center">کنٹرول سینٹر</string>
+    <string name="nav_dashboard">ڈیوائس ڈیش بورڈ</string>
+    <string name="nav_notes">نوٹس</string>
+    <string name="nav_reminders">یاددہانیاں</string>
+    <string name="nav_focus">فوکس</string>
+    <string name="nav_privacy">پرائیویسی سینٹر</string>
+    <string name="nav_backup">بیک اپ اور بحالی</string>
+    <string name="nav_studio">حسب ضرورت</string>
+    <string name="nav_about">جی بی زیڈ او ایس کے بارے میں</string>
+    <string name="nav_diagnostics">تشخیص</string>
+
+    <string name="search_hint">ایپس، سیٹنگز، نوٹس تلاش کریں…</string>
+    <string name="drawer_search_hint">ایپس تلاش کریں</string>
+    <string name="assistant_hint">کمانڈ لکھیں…</string>
+    <string name="onboarding_welcome_title">جی بی زیڈ او ایس میں خوش آمدید</string>
+    <string name="onboarding_default_title">جی بی زیڈ او ایس کو اپنا ہوم بنائیں</string>
+    <string name="onboarding_default_button">ڈیفالٹ ہوم ایپ منتخب کریں</string>
+    <string name="onboarding_finish">جی بی زیڈ او ایس میں داخل ہوں</string>
+    <string name="empty_apps">کوئی ایپ نہیں ملی۔</string>
+    <string name="error_generic">کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔</string>
+</resources>

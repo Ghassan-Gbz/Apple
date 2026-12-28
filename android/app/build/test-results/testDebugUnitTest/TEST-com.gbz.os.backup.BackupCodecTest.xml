@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.gbz.os.backup.BackupCodecTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-26T03:07:05" hostname="e2b.local" time="0.368">
+  <properties/>
+  <testcase name="truncatedFileIsCorruption" classname="com.gbz.os.backup.BackupCodecTest" time="0.013"/>
+  <testcase name="tamperedCiphertextFails" classname="com.gbz.os.backup.BackupCodecTest" time="0.199"/>
+  <testcase name="roundTrip" classname="com.gbz.os.backup.BackupCodecTest" time="0.001"/>
+  <testcase name="rejectsGarbageAndWrongFormat" classname="com.gbz.os.backup.BackupCodecTest" time="0.0"/>
+  <testcase name="rejectsFutureSchema" classname="com.gbz.os.backup.BackupCodecTest" time="0.003"/>
+  <testcase name="rejectsInvalidFavoriteEntries" classname="com.gbz.os.backup.BackupCodecTest" time="0.001"/>
+  <testcase name="notesOptional" classname="com.gbz.os.backup.BackupCodecTest" time="0.0"/>
+  <testcase name="encryptionRoundTripAndWrongPassword" classname="com.gbz.os.backup.BackupCodecTest" time="0.15"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

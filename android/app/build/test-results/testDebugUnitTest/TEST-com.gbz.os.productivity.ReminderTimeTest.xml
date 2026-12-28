@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.gbz.os.productivity.ReminderTimeTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-26T03:07:06" hostname="e2b.local" time="0.002">
+  <properties/>
+  <testcase name="pastClockTimeRollsToNextDay" classname="com.gbz.os.productivity.ReminderTimeTest" time="0.0"/>
+  <testcase name="laterTodayWithPm" classname="com.gbz.os.productivity.ReminderTimeTest" time="0.0"/>
+  <testcase name="relativeMinutes" classname="com.gbz.os.productivity.ReminderTimeTest" time="0.0"/>
+  <testcase name="relativeHoursAndDays" classname="com.gbz.os.productivity.ReminderTimeTest" time="0.0"/>
+  <testcase name="missingTimeIsNull" classname="com.gbz.os.productivity.ReminderTimeTest" time="0.001"/>
+  <testcase name="emptyTitleFallsBack" classname="com.gbz.os.productivity.ReminderTimeTest" time="0.0"/>
+  <testcase name="tomorrowDefaultsToNineAm" classname="com.gbz.os.productivity.ReminderTimeTest" time="0.0"/>
+  <testcase name="tomorrowAtTime" classname="com.gbz.os.productivity.ReminderTimeTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
